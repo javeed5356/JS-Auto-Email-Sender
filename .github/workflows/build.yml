@@ -39,7 +39,25 @@ jobs:
       - name: Build APK
         run: |
           PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle | head -n 1)")
+          test -n "$PROJECT_DIR"
           gradle -p "$PROJECT_DIR" assembleDebug
+
+      - name: Inspect APK
+        run: |
+          APK=$(find extracted -type f -path '*/app/build/outputs/apk/debug/*.apk' | head -n 1)
+          test -n "$APK"
+
+          echo "APK DETAILS"
+          ls -lh "$APK"
+          file "$APK"
+
+          echo "APK CONTENTS"
+          unzip -l "$APK"
+
+          echo "CHECKING REQUIRED FILES"
+          unzip -Z1 "$APK" | grep -E '(^classes[0-9]*\.dex$|^AndroidManifest.xml$|^resources\.arsc$)' || true
+
+          echo "APK INSPECTION COMPLETE"
 
       - name: Save APK
         uses: actions/upload-artifact@v4
