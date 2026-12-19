@@ -56,7 +56,9 @@ jobs:
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
 
           echo "===== PACKAGE AND SDK VERSIONS ====="
-          "$AAPT" dump badging "$APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
+          echo "===== COMPLETE APK DETAILS ====="
+"$AAPT" dump badging "$APK"
+"$AAPT" dump xmltree "$APK" AndroidManifest.xml
 
           echo "===== SIGNATURE VERIFICATION ====="
           "$APKSIGNER" verify --verbose --print-certs "$APK"
