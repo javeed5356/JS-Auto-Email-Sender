@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download project files
+      - name: Checkout project
         uses: actions/checkout@v4
 
       - name: Set up Java
@@ -30,34 +30,41 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract project ZIP
+      - name: Extract project
         run: |
           mkdir extracted
           unzip -q JS_Auto_Email_Sender_Checked_Project.zip -d extracted
-          find extracted -name settings.gradle -print
+          PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle -print -quit)")
+          test -f "$PROJECT_DIR/settings.gradle"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Build APK
         run: |
-          PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle | head -n 1)")
-          test -n "$PROJECT_DIR"
           gradle -p "$PROJECT_DIR" assembleDebug
 
-      - name: Inspect APK
+      - name: Diagnose APK
         run: |
-          APK=$(find extracted -type f -path '*/app/build/outputs/apk/debug/*.apk' | head -n 1)
+          APK=$(find "$PROJECT_DIR" -path '*/app/build/outputs/apk/debug/*.apk' -print -quit)
           test -n "$APK"
 
-          echo "APK DETAILS"
+          echo "===== APK FILE ====="
           ls -lh "$APK"
           file "$APK"
 
-          echo "APK CONTENTS"
+          echo "===== ANDROID SDK DETAILS ====="
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+
+          echo "===== PACKAGE AND SDK VERSIONS ====="
+          "$AAPT" dump badging "$APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
+
+          echo "===== SIGNATURE VERIFICATION ====="
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+
+          echo "===== APK CONTENTS ====="
           unzip -l "$APK"
 
-          echo "CHECKING REQUIRED FILES"
-          unzip -Z1 "$APK" | grep -E '(^classes[0-9]*\.dex$|^AndroidManifest.xml$|^resources\.arsc$)' || true
-
-          echo "APK INSPECTION COMPLETE"
+          echo "===== DIAGNOSTIC COMPLETE ====="
 
       - name: Save APK
         uses: actions/upload-artifact@v4
