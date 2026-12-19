@@ -46,26 +46,18 @@ jobs:
         run: |
           APK=$(find "$PROJECT_DIR" -path '*/app/build/outputs/apk/debug/*.apk' -print -quit)
           test -n "$APK"
-
           echo "===== APK FILE ====="
           ls -lh "$APK"
           file "$APK"
-
-          echo "===== ANDROID SDK DETAILS ====="
+          echo "===== COMPLETE APK DETAILS ====="
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
-
-          echo "===== PACKAGE AND SDK VERSIONS ====="
-          echo "===== COMPLETE APK DETAILS ====="
-"$AAPT" dump badging "$APK"
-"$AAPT" dump xmltree "$APK" AndroidManifest.xml
-
+          "$AAPT" dump badging "$APK"
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml
           echo "===== SIGNATURE VERIFICATION ====="
           "$APKSIGNER" verify --verbose --print-certs "$APK"
-
           echo "===== APK CONTENTS ====="
           unzip -l "$APK"
-
           echo "===== DIAGNOSTIC COMPLETE ====="
 
       - name: Save APK
